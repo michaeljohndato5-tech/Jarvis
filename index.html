@@ -70,6 +70,24 @@ document.addEventListener('click', function (event) {
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script>
+/* MARS_DIAGNOSTICS: expose startup errors instead of silently failing */
+window.addEventListener('error', function (event) {
+  var box = document.getElementById('toast');
+  if (box) {
+    box.textContent = 'MARS startup error: ' + (event.message || 'JavaScript failed to load');
+    box.classList.remove('hidden');
+  }
+});
+window.addEventListener('unhandledrejection', function (event) {
+  var box = document.getElementById('toast');
+  if (box) {
+    var reason = event.reason && event.reason.message ? event.reason.message : String(event.reason || 'Unknown error');
+    box.textContent = 'MARS error: ' + reason;
+    box.classList.remove('hidden');
+  }
+});
+</script>
+<script>
 (() => {
 'use strict';
 const $=id=>document.getElementById(id);
