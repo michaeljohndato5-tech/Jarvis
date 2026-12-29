@@ -144,11 +144,87 @@ function command(raw){
  addHistory(original,result);persist();speak(result);return result;
 }
 $('runCommand').onclick=()=>{const v=$('manualCommand').value;if(v){command(v);$('manualCommand').value='';}};$('manualCommand').onkeydown=e=>{if(e.key==='Enter')$('runCommand').click();};
-function setupSpeech(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$('voiceCompatibility').textContent='UNSUPPORTED';$('voiceStatus').textContent='UNAVAILABLE';return;}recognition=new SR();recognition.lang='en-US';recognition.continuous=true;recognition.interimResults=true;recognition.onstart=()=>{listening=true;$('voiceOrb').classList.add('listening');$('voiceState').textContent='LISTENING FOR “JARVIS”';$('voiceStatus').textContent='LISTENING';};recognition.onend=()=>{listening=false;$('voiceOrb').classList.remove('listening');$('voiceState').textContent='VOICE ENGINE STANDBY';$('voiceStatus').textContent='READY';if(wakeArmed&&!muted){try{recognition.start()}catch(e){}}};recognition.onerror=e=>{if(e.error==='not-allowed'){wakeArmed=false;toast('Microphone permission was denied.');}};normalResult=e=>{let final='';for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)final+=e.results[i][0].transcript;}if(!final)return;const txt=final.trim();if(data.settings.wakeWord){if(/\bjarvis\b/i.test(txt)){const after=txt.replace(/^.*?\bjarvis\b[\s,:-]*/i,'').trim();if(after)command('Jarvis '+after);else{wakeArmed=true;speak('Yes?');}}}else command(txt);};recognition.onresult=normalResult;$('voiceCompatibility').textContent='WEB SPEECH READY';}
-function startListening(){if(!recognition)return toast('Speech recognition is not supported in this browser.');muted=false;wakeArmed=true;try{recognition.start()}catch(e){toast('Voice engine is already active.');}}
-$('listenBtn').onclick=()=>{if(listening){wakeArmed=false;recognition.stop();}else startListening();};$('pttBtn').onclick=()=>{if(!recognition)return toast('Speech recognition is unavailable.');wakeArmed=false;recognition.continuous=false;recognition.onresult=e=>{const txt=e.results[0][0].transcript;command(txt);recognition.continuous=true;recognition.onresult=normalResult;};try{recognition.start()}catch(e){toast('Voice engine is already active.');}};
+let pttActive=false;
 let normalResult=null;
-$('muteBtn').onclick=()=>{muted=!muted;$('muteBtn').textContent=muted?'Unmute':'Mute';if(muted&&listening){wakeArmed=false;recognition.stop();}toast(muted?'Audio muted.':'Audio unmuted.');};
+function setupSpeech(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){$('voiceCompatibility').textContent='UNSUPPORTED';$('voiceStatus').textContent='UNAVAILABLE';return;}
+ recognition=new SR();
+ recognition.lang='en-US';
+ recognition.continuous=true;
+ recognition.interimResults=true;
+ recognition.onstart=()=>{
+  listening=true;
+  $('voiceOrb').classList.add('listening');
+  $('voiceState').textContent=pttActive?'LISTENING — SPEAK NOW':'LISTENING FOR “JARVIS”';
+  $('voiceStatus').textContent='LISTENING';
+ };
+ recognition.onend=()=>{
+  listening=false;
+  pttActive=false;
+  recognition.continuous=true;
+  recognition.interimResults=true;
+  recognition.onresult=normalResult;
+  $('voiceOrb').classList.remove('listening');
+  $('voiceState').textContent='VOICE ENGINE STANDBY';
+  $('voiceStatus').textContent='READY';
+  if(wakeArmed&&!muted){try{recognition.start()}catch(e){}}
+ };
+ recognition.onerror=e=>{
+  if(e.error==='not-allowed'||e.error==='service-not-allowed'){
+   wakeArmed=false;pttActive=false;
+   toast('Microphone permission was denied. Allow microphone access for this site.');
+  }else if(e.error==='no-speech'){
+   toast('No speech detected. Please try again.');
+  }else if(e.error==='audio-capture'){
+   toast('No microphone was detected.');
+  }
+ };
+ normalResult=e=>{
+  let final='';
+  for(let i=e.resultIndex;i<e.results.length;i++){
+   if(e.results[i].isFinal)final+=e.results[i][0].transcript;
+  }
+  final=final.trim();
+  if(!final)return;
+  if(pttActive){
+   pttActive=false;
+   wakeArmed=false;
+   command(final);
+   try{recognition.stop()}catch(err){}
+   return;
+  }
+  if(data.settings.wakeWord){
+   if(/\\bjarvis\\b/i.test(final)){
+    const after=final.replace(/^.*?\\bjarvis\\b[\\s,:-]*/i,'').trim();
+    if(after)command('Jarvis '+after);
+    else{wakeArmed=true;speak('Yes?');}
+   }
+  }else command(final);
+ };
+ recognition.onresult=normalResult;
+ $('voiceCompatibility').textContent='WEB SPEECH READY';
+}
+function startListening(){
+ if(!recognition)return toast('Speech recognition is not supported in this browser.');
+ muted=false;pttActive=false;recognition.continuous=true;recognition.interimResults=true;recognition.onresult=normalResult;wakeArmed=true;
+ try{recognition.start()}catch(e){toast('Voice engine is already active.');}
+}
+$('listenBtn').onclick=()=>{
+ if(!recognition)return toast('Speech recognition is unavailable.');
+ if(listening){wakeArmed=false;pttActive=false;recognition.stop();}
+ else startListening();
+};
+$('pttBtn').onclick=()=>{
+ if(!recognition)return toast('Speech recognition is unavailable.');
+ if(listening){wakeArmed=false;pttActive=false;recognition.stop();}
+ pttActive=true;wakeArmed=false;muted=false;
+ recognition.continuous=false;
+ recognition.interimResults=false;
+ recognition.onresult=normalResult;
+ try{recognition.start();$('voiceState').textContent='READY — SPEAK YOUR COMMAND';}
+ catch(e){pttActive=false;recognition.continuous=true;recognition.interimResults=true;toast('Voice engine is busy. Wait a moment and try again.');}
+};
 function loadVoices(){const voices=speechSynthesis.getVoices();$('voiceSelect').innerHTML='<option value="">System default</option>'+voices.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');}if('speechSynthesis'in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
 $('spokenReplies').onchange=e=>{data.settings.spokenReplies=e.target.checked;persist();};$('wakeWord').onchange=e=>{data.settings.wakeWord=e.target.checked;persist();};
 function loadGoogle(){return new Promise((resolve,reject)=>{let n=0;const t=setInterval(()=>{if(window.google?.accounts?.oauth2&&window.gapi){clearInterval(t);gapi.load('client',async()=>{try{await gapi.client.init({});await gapi.client.load('https://www.googleapis.com/discovery/v1/apis/drive/v3/rest');resolve();}catch(e){reject(e);}});}else if(++n>40){clearInterval(t);reject(new Error('Google libraries did not load. Check your connection.'));}},250);});}
