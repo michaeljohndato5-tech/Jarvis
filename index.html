@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07111d">
-<title>MARS // JARVIS</title>
+<title>JARVIS // PERSONAL AI</title>
 <style>
 :root{--bg:#07111d;--panel:rgba(13,29,45,.78);--panel2:rgba(18,39,58,.72);--line:rgba(94,202,231,.2);--cyan:#62e4f4;--blue:#559bff;--muted:#91a9ba;--text:#e9f7ff;--danger:#ff7185;--good:#69e0b1;--shadow:0 18px 55px #0007}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0%,#123451 0,transparent 38%),radial-gradient(ellipse at 10% 80%,#102b3b 0,transparent 36%),var(--bg);color:var(--text);font:15px/1.5 Inter,Segoe UI,Arial,sans-serif;min-height:100vh}
@@ -16,7 +16,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{display:g
 <body>
 <div class="shell">
 <aside class="sidebar">
- <div class="brand"><div class="orb">M</div><div><strong>MARS JARVIS</strong><small>PERSONAL AI SYSTEM</small></div></div>
+ <div class="brand"><div class="orb">J</div><div><strong>JARVIS</strong><small>PERSONAL AI SYSTEM</small></div></div>
  <div class="nav-label">INTERFACE</div>
  <nav class="nav" id="nav">
   <button class="active" data-page="home"><span class="ico">⌂</span>Home</button>
@@ -28,10 +28,10 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{display:g
  <div class="side-bottom"><div class="drive-status"><div class="row"><b>GOOGLE DRIVE</b><span class="tag" id="driveTag">OFFLINE</span></div><p id="driveText">Connect Drive to enable cloud memory.</p><button class="btn primary" id="connectBtn" style="width:100%">Connect Google Drive</button></div></div>
 </aside>
 <main class="main">
- <header class="topbar"><div><div class="eyebrow">MARS / SYSTEM INTERFACE / PHASE 01</div><h1 id="pageTitle">Good day. Systems standing by.</h1></div><div class="top-actions"><span class="status-pill" id="systemStatus">● LOCAL MODE</span><button class="btn" id="quickVoice">Voice Console</button></div></header>
+ <header class="topbar"><div><div class="eyebrow">JARVIS / SYSTEM INTERFACE / PHASE 01</div><h1 id="pageTitle">Good day. Systems standing by.</h1></div><div class="top-actions"><span class="status-pill" id="systemStatus">● LOCAL MODE</span><button class="btn" id="quickVoice">Voice Console</button></div></header>
  <section id="page-home" class="page">
   <div class="grid">
-   <div class="panel span8 hero"><div><h2>PERSONAL OPERATING SYSTEM</h2><div class="big">At your service.</div><p>MARS is the foundation for your personal assistant. Your notes and tasks are ready; connect Google Drive to keep your data available across sessions.</p></div><div class="row" style="justify-content:flex-start"><button class="btn primary" data-go="voice">Activate voice console</button><button class="btn" data-go="memory">Open memory</button></div><div class="ring"><span>MARS / 01</span></div></div>
+   <div class="panel span8 hero"><div><h2>PERSONAL OPERATING SYSTEM</h2><div class="big">At your service.</div><p>JARVIS is your personal AI assistant. Your notes and tasks are ready; connect Google Drive to keep your data available across sessions.</p></div><div class="row" style="justify-content:flex-start"><button class="btn primary" data-go="voice">Activate voice console</button><button class="btn" data-go="memory">Open memory</button></div><div class="ring"><span>JARVIS / 01</span></div></div>
    <div class="panel span4"><h2>CORE STATUS</h2><div class="stack"><div class="row"><span class="muted">Voice engine</span><span class="tag" id="voiceStatus">READY</span></div><div class="row"><span class="muted">Cloud memory</span><span class="tag" id="cloudStatus">NOT CONNECTED</span></div><div class="row"><span class="muted">Data store</span><span class="tag">DRIVE JSON</span></div><div class="muted-line"></div><span class="stat" id="homeNotes">0</span><span class="stat-label">SAVED NOTES</span><span class="stat" id="homeTasks">0</span><span class="stat-label">OPEN TASKS</span></div></div>
    <div class="panel span6"><div class="row"><h2>RECENT MEMORY</h2><button class="btn mini" data-go="memory">View all</button></div><div id="recentNotes" class="stack"></div></div>
    <div class="panel span6"><div class="row"><h2>ACTIVE TASKS</h2><button class="btn mini" data-go="tasks">View all</button></div><div id="recentTasks" class="stack"></div></div>
@@ -40,7 +40,7 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{display:g
  <section id="page-memory" class="page hidden"><div class="section-head"><h2>MEMORY ARCHIVE</h2><span class="tag" id="memoryCount">0 RECORDS</span></div><div class="panel"><div class="form-row"><input class="field" id="noteTitle" placeholder="Note title"><button class="btn primary" id="addNote">Save note</button></div><textarea class="field" id="noteBody" placeholder="Write a note..."></textarea><div class="form-row"><input class="field" id="noteSearch" placeholder="Search notes by title or content"></div><div class="stack" id="notesList"></div></div></section>
  <section id="page-tasks" class="page hidden"><div class="section-head"><h2>MISSION TASKS</h2><span class="tag" id="taskCount">0 OPEN</span></div><div class="panel"><div class="form-row"><input class="field" id="taskTitle" placeholder="Task description"><select class="field" id="taskPriority" style="max-width:150px"><option value="Normal">Normal</option><option value="High">High</option><option value="Urgent">Urgent</option><option value="Low">Low</option></select><button class="btn primary" id="addTask">Add task</button></div><div class="stack" id="tasksList"></div></div></section>
  <section id="page-voice" class="page hidden"><div class="section-head"><h2>VOICE INTERFACE</h2><span class="tag" id="voiceCompatibility">CHECKING BROWSER</span></div><div class="grid"><div class="panel span6"><div class="voice-core"><div class="voice-orb" id="voiceOrb">◎</div><div class="voice-state" id="voiceState">VOICE ENGINE STANDBY</div><p class="muted">Say “Jarvis” followed by a command, or use push-to-talk.</p><div class="form-row" style="justify-content:center;flex-wrap:wrap"><button class="btn primary" id="listenBtn">Start listening</button><button class="btn" id="pttBtn">Push to talk</button><button class="btn danger" id="muteBtn">Mute</button></div><div class="command-hint">Example: “Jarvis, save note: blockchain idea.”</div></div></div><div class="panel span6"><h2>COMMAND HISTORY</h2><div class="stack" id="historyList"><div class="empty">No commands recorded in this session.</div></div><div class="muted-line"></div><h2>MANUAL COMMAND</h2><div class="form-row"><input class="field" id="manualCommand" placeholder="Enter a command"><button class="btn primary" id="runCommand">Run</button></div></div></div></section>
- <section id="page-settings" class="page hidden"><div class="section-head"><h2>SYSTEM CONFIGURATION</h2></div><div class="grid"><div class="panel span6"><h2>GOOGLE DRIVE AUTHENTICATION</h2><p class="muted">Sign in and grant access to the app's private Drive application-data folder. MARS stores its single JSON archive there.</p><label class="muted" for="clientId">Google OAuth Web Client ID</label><input class="field" id="clientId" placeholder="xxxx.apps.googleusercontent.com"><div class="form-row"><button class="btn primary" id="saveClient">Save client ID</button><button class="btn" id="settingsConnect">Connect Drive</button></div><p class="muted" style="font-size:11px">Requires a Google Cloud project with Google Drive API enabled and an authorised JavaScript origin for this site.</p></div><div class="panel span6"><h2>VOICE PREFERENCES</h2><label class="muted">Assistant voice</label><select class="field" id="voiceSelect"><option value="">System default</option></select><div class="form-row"><label class="muted"><input type="checkbox" class="check" id="spokenReplies" checked> Spoken responses</label></div><div class="form-row"><label class="muted"><input type="checkbox" class="check" id="wakeWord" checked> Wake word “Jarvis”</label></div><p class="muted" style="font-size:11px">Continuous speech recognition depends on browser support and may stop when the browser suspends the tab.</p></div><div class="panel span12"><h2>DATA ARCHITECTURE</h2><p class="muted">jarvis data.json → notes, tasks, research, settings, conversations. No application backend or external database is used. Before Drive is connected, changes remain in memory for this browser tab only.</p><button class="btn danger" id="clearLocal">Clear current session data</button></div></div></section>
+ <section id="page-settings" class="page hidden"><div class="section-head"><h2>SYSTEM CONFIGURATION</h2></div><div class="grid"><div class="panel span6"><h2>GOOGLE DRIVE AUTHENTICATION</h2><p class="muted">Sign in and grant access to the app's private Drive application-data folder. JARVIS stores its single JSON archive there.</p><label class="muted" for="clientId">Google OAuth Web Client ID</label><input class="field" id="clientId" placeholder="xxxx.apps.googleusercontent.com"><div class="form-row"><button class="btn primary" id="saveClient">Save client ID</button><button class="btn" id="settingsConnect">Connect Drive</button></div><p class="muted" style="font-size:11px">Requires a Google Cloud project with Google Drive API enabled and an authorised JavaScript origin for this site.</p></div><div class="panel span6"><h2>VOICE PREFERENCES</h2><label class="muted">Assistant voice</label><select class="field" id="voiceSelect"><option value="">System default</option></select><div class="form-row"><label class="muted"><input type="checkbox" class="check" id="spokenReplies" checked> Spoken responses</label></div><div class="form-row"><label class="muted"><input type="checkbox" class="check" id="wakeWord" checked> Wake word “Jarvis”</label></div><p class="muted" style="font-size:11px">Continuous speech recognition depends on browser support and may stop when the browser suspends the tab.</p></div><div class="panel span12"><h2>DATA ARCHITECTURE</h2><p class="muted">jarvis data.json → notes, tasks, research, settings, conversations. No application backend or external database is used. Before Drive is connected, changes remain in memory for this browser tab only.</p><button class="btn danger" id="clearLocal">Clear current session data</button></div></div></section>
 </main></div><div id="toast" class="toast hidden"></div>
 <script>
 /* MARS_NAVIGATION_FALLBACK: independent navigation handler */
@@ -64,7 +64,7 @@ document.addEventListener('click', function (event) {
     settings: 'System configuration.'
   };
   const heading = document.getElementById('pageTitle');
-  if (heading) heading.textContent = titles[page] || 'MARS';
+  if (heading) heading.textContent = titles[page] || 'JARVIS';
 });
 </script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -74,7 +74,7 @@ document.addEventListener('click', function (event) {
 window.addEventListener('error', function (event) {
   var box = document.getElementById('toast');
   if (box) {
-    box.textContent = 'MARS startup error: ' + (event.message || 'JavaScript failed to load');
+    box.textContent = 'JARVIS startup error: ' + (event.message || 'JavaScript failed to load');
     box.classList.remove('hidden');
   }
 });
@@ -82,7 +82,7 @@ window.addEventListener('unhandledrejection', function (event) {
   var box = document.getElementById('toast');
   if (box) {
     var reason = event.reason && event.reason.message ? event.reason.message : String(event.reason || 'Unknown error');
-    box.textContent = 'MARS error: ' + reason;
+    box.textContent = 'JARVIS error: ' + reason;
     box.classList.remove('hidden');
   }
 });
@@ -232,7 +232,7 @@ async function connectDrive(){if(!clientId){go('settings');toast('Enter your Goo
 async function syncDrive(){try{const q=await gapi.client.drive.files.list({spaces:'appDataFolder',q:`name='${DB_FILE}' and trashed=false`,fields:'files(id,name)',pageSize:10});if(q.result.files?.length){driveFileId=q.result.files[0].id;const r=await gapi.client.drive.files.get({fileId:driveFileId,alt:'media'});const remote=typeof r.body==='string'?JSON.parse(r.body):r.result;if(remote&&typeof remote==='object')data={...emptyData(),...remote};}else{const meta={name:DB_FILE,parents:['appDataFolder'],mimeType:'application/json'};const created=await gapi.client.drive.files.create({resource:meta,fields:'id'});driveFileId=created.result.id;await uploadDrive();} $('driveTag').textContent='CONNECTED';$('driveText').textContent='jarvis data.json is connected.';$('cloudStatus').textContent='SYNCED';$('systemStatus').textContent='● DRIVE CONNECTED';render();toast('Google Drive connected. Memory loaded.');}catch(e){toast('Drive sync failed: '+(e.message||'Unknown error'));}}
 async function uploadDrive(){const body=JSON.stringify(data,null,2);await gapi.client.request({path:'/upload/drive/v3/files/'+driveFileId,method:'PATCH',params:{uploadType:'media'},headers:{'Content-Type':'application/json'},body});}
 $('connectBtn').onclick=connectDrive;$('settingsConnect').onclick=connectDrive;$('saveClient').onclick=()=>{clientId=$('clientId').value.trim();localStorage.setItem('marsClientId',clientId);toast('OAuth client ID saved in this browser.');};
-$('clearLocal').onclick=()=>{if(!confirm('Clear all MARS memory from this session? This does not delete the Drive file.'))return;data=emptyData();render();toast('Session data cleared.');};
+$('clearLocal').onclick=()=>{if(!confirm('Clear all JARVIS memory from this session? This does not delete the Drive file.'))return;data=emptyData();render();toast('Session data cleared.');};
 setupSpeech();render();
 })();
 </script>
