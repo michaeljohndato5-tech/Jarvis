@@ -120,7 +120,8 @@ function completeTask(taskId,done){const t=data.tasks.find(x=>x.id===taskId);if(
 function deleteTask(taskId){if(!confirm('Delete this task?'))return;data.tasks=data.tasks.filter(t=>t.id!==taskId);persist();toast('Task deleted.');}
 $('addNote').onclick=()=>addNote($('noteTitle').value,$('noteBody').value);$('addTask').onclick=()=>addTask($('taskTitle').value,$('taskPriority').value);
 $('noteSearch').oninput=()=>{const q=$('noteSearch').value.toLowerCase();$('notesList').innerHTML=(data.notes||[]).filter(n=>(n.title+' '+n.content).toLowerCase().includes(q)).map(n=>`<div class="list-item"><div><b>${esc(n.title)}</b><small>${esc(n.content.slice(0,150))}</small></div><div class="actions"><button class="btn mini" data-edit-note="${n.id}">Edit</button><button class="btn mini danger" data-del-note="${n.id}">Delete</button></div></div>`).join('')||'<div class="empty">No matching notes.</div>';document.querySelectorAll('[data-edit-note]').forEach(b=>b.onclick=()=>editNote(b.dataset.editNote));document.querySelectorAll('[data-del-note]').forEach(b=>b.onclick=()=>deleteNote(b.dataset.delNote));};
-function addHistory(command,result){history.unshift({command,result,time:new Date().toLocaleTimeString()});history=history.slice(0,12);$('historyList').innerHTML=history.map(h=>`<div class="list-item"><div><b>${esc(h.command)}</b><small>${esc(h.result)}</small></div><small>${esc(h.time)}</small></div>`).join('');data.conversations.push({role:'user',content:command,at:stamp()},{role:'assistant',content:result,at:stamp()});}
+function renderHistory(){$('historyList').innerHTML=history.map(h=>`<div class="list-item"><div><b>${esc(h.command)}</b><small>${esc(h.result)}</small></div><small>${esc(h.time)}</small></div>`).join('')||'<div class="empty">No commands recorded in this session.</div>';}
+function addHistory(command,result){history.unshift({command,result,time:new Date().toLocaleTimeString()});history=history.slice(0,12);renderHistory();data.conversations.push({role:'user',content:command,at:stamp()},{role:'assistant',content:result,at:stamp()});}
 function speak(text){if(!muted&&data.settings.spokenReplies&&'speechSynthesis'in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);const v=$('voiceSelect').value;const voices=speechSynthesis.getVoices();if(v){const voice=voices.find(x=>x.name===v);if(voice)u.voice=voice;}u.rate=1;u.pitch=1; speechSynthesis.speak(u);}}
 const commandRegistry = [
  {name:'save note',run:c=>{const m=c.match(/^(?:save|add|create)\s+(?:a\s+)?note(?:\s*[:,-]\s*|\s+)(.+)$/i);if(!m)return null;const parts=m[1].split(' - ');addNote(parts[0],parts.slice(1).join(' - '));return 'I have saved your note.';}},
@@ -138,28 +139,64 @@ const commandRegistry = [
  {name:'calculator',run:c=>{const m=c.match(/^calculate\s+(-?\d+(?:\.\d+)?)\s*(plus|minus|times|multiplied by|divided by|over|\+|-|\*|x|\/)\s*(-?\d+(?:\.\d+)?)$/i);if(!m)return null;const a=Number(m[1]),b=Number(m[3]),op=m[2].toLowerCase();let v;if(op==='plus'||op==='+')v=a+b;else if(op==='minus'||op==='-')v=a-b;else if(op==='times'||op==='multiplied by'||op==='*'||op==='x')v=a*b;else{if(b===0)return 'Division by zero is undefined.';v=a/b;}return 'The answer is '+Number(v.toFixed(8))+'.';}},
  {name:'help',run:c=>/^(?:help|what can you do|list commands|show commands)$/i.test(c)?'Available commands: save note, show notes, add task, show tasks, complete task, delete note, delete task, open home, memory, tasks, voice or settings, tell the time, ask for today’s date, calculate a simple expression, and report system status.':null}
 ];
-async function askJarvisAI(message){
+async function askJarvisAI(message,onChunk){
  const response=await fetch(JARVIS_API_URL,{
   method:'POST',
   headers:{'Content-Type':'application/json'},
   body:JSON.stringify({message})
  });
- let payload={};
- try{payload=await response.json();}catch(e){}
- if(!response.ok)throw new Error(payload.error||('Backend returned HTTP '+response.status+'.'));
- if(typeof payload.reply!=='string'||!payload.reply.trim())throw new Error('The AI returned an empty response.');
- return payload.reply.trim();
+ if(!response.ok){
+  const raw=await response.text();
+  let detail=raw;
+  try{detail=JSON.parse(raw).error||raw;}catch(e){}
+  throw new Error(detail||('Backend returned HTTP '+response.status+'.'));
+ }
+ if(!response.body)throw new Error('Streaming is unavailable in this browser.');
+ const reader=response.body.getReader();
+ const decoder=new TextDecoder();
+ let buffer='',fullText='';
+ function consume(line){
+  if(!line.startsWith('data:'))return;
+  const raw=line.slice(5).trim();
+  if(!raw||raw==='[DONE]')return;
+  let packet;
+  try{packet=JSON.parse(raw);}catch(e){return;}
+  const parts=packet.candidates?.[0]?.content?.parts||[];
+  const chunk=parts.map(part=>part.text||'').join('');
+  if(chunk){fullText+=chunk;if(onChunk)onChunk(fullText);}
+  const apiError=packet.error?.message;
+  if(apiError)throw new Error(apiError);
+ }
+ while(true){
+  const {value,done}=await reader.read();
+  buffer+=decoder.decode(value||new Uint8Array(),{stream:!done});
+  const lines=buffer.split(/\\r?\\n/);
+  buffer=lines.pop()||'';
+  for(const line of lines)consume(line);
+  if(done)break;
+ }
+ if(buffer.trim())consume(buffer.trim());
+ if(!fullText.trim())throw new Error('The AI stream ended without a text response.');
+ return fullText.trim();
 }
 async function command(raw){
  const original=raw.trim();const c=original.replace(/^jarvis[\\s,:-]*/i,'').trim().replace(/[?!.,;:]+$/,'').replace(/\\s+/g,' ');if(!c)return;
  let result=null;
  for(const item of commandRegistry){const answer=item.run(c);if(answer!==null){result=answer;break;}}
  if(result===null){
+  const entry={command:original,result:'Connecting to JARVIS…',time:new Date().toLocaleTimeString()};
+  history.unshift(entry);history=history.slice(0,12);renderHistory();
   $('voiceState').textContent='JARVIS IS THINKING';
-  try{result=await askJarvisAI(c);}
-  catch(error){result='I could not reach my AI service. '+error.message;}
+  try{
+   result=await askJarvisAI(c,partial=>{entry.result=partial;renderHistory();});
+  }catch(error){
+   result='I could not reach my AI service. '+error.message;
+  }
+  entry.result=result;renderHistory();
+  data.conversations.push({role:'user',content:original,at:stamp()},{role:'assistant',content:result,at:stamp()});
   if(listening)$('voiceState').textContent='LISTENING FOR “JARVIS”';
   else $('voiceState').textContent='VOICE ENGINE STANDBY';
+  persist();speak(result);return result;
  }
  addHistory(original,result);persist();speak(result);return result;
 }
