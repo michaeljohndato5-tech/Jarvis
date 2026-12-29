@@ -92,6 +92,7 @@ window.addEventListener('unhandledrejection', function (event) {
 'use strict';
 const $=id=>document.getElementById(id);
 const DB_FILE='jarvis data.json';
+const JARVIS_API_URL='https://jarvis-api.michaeljohndato5.workers.dev/';
 const SCOPES='https://www.googleapis.com/auth/drive.appdata';
 const emptyData=()=>({notes:[],tasks:[],research:[],settings:{spokenReplies:true,wakeWord:true},conversations:[]});
 let data=emptyData(), driveToken=null, driveFileId=null, tokenClient=null, listening=false, muted=false, recognition=null, wakeArmed=false, history=[];
@@ -137,10 +138,29 @@ const commandRegistry = [
  {name:'calculator',run:c=>{const m=c.match(/^calculate\s+(-?\d+(?:\.\d+)?)\s*(plus|minus|times|multiplied by|divided by|over|\+|-|\*|x|\/)\s*(-?\d+(?:\.\d+)?)$/i);if(!m)return null;const a=Number(m[1]),b=Number(m[3]),op=m[2].toLowerCase();let v;if(op==='plus'||op==='+')v=a+b;else if(op==='minus'||op==='-')v=a-b;else if(op==='times'||op==='multiplied by'||op==='*'||op==='x')v=a*b;else{if(b===0)return 'Division by zero is undefined.';v=a/b;}return 'The answer is '+Number(v.toFixed(8))+'.';}},
  {name:'help',run:c=>/^(?:help|what can you do|list commands|show commands)$/i.test(c)?'Available commands: save note, show notes, add task, show tasks, complete task, delete note, delete task, open home, memory, tasks, voice or settings, tell the time, ask for today’s date, calculate a simple expression, and report system status.':null}
 ];
-function command(raw){
- const original=raw.trim();const c=original.replace(/^jarvis[\s,:-]*/i,'').trim().replace(/[?!.,;:]+$/,'').replace(/\s+/g,' ');if(!c)return;
- let result='I could not match that command. Say “Jarvis, help” to hear the available commands.';
+async function askJarvisAI(message){
+ const response=await fetch(JARVIS_API_URL,{
+  method:'POST',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({message})
+ });
+ let payload={};
+ try{payload=await response.json();}catch(e){}
+ if(!response.ok)throw new Error(payload.error||('Backend returned HTTP '+response.status+'.'));
+ if(typeof payload.reply!=='string'||!payload.reply.trim())throw new Error('The AI returned an empty response.');
+ return payload.reply.trim();
+}
+async function command(raw){
+ const original=raw.trim();const c=original.replace(/^jarvis[\\s,:-]*/i,'').trim().replace(/[?!.,;:]+$/,'').replace(/\\s+/g,' ');if(!c)return;
+ let result=null;
  for(const item of commandRegistry){const answer=item.run(c);if(answer!==null){result=answer;break;}}
+ if(result===null){
+  $('voiceState').textContent='JARVIS IS THINKING';
+  try{result=await askJarvisAI(c);}
+  catch(error){result='I could not reach my AI service. '+error.message;}
+  if(listening)$('voiceState').textContent='LISTENING FOR “JARVIS”';
+  else $('voiceState').textContent='VOICE ENGINE STANDBY';
+ }
  addHistory(original,result);persist();speak(result);return result;
 }
 $('runCommand').onclick=()=>{const v=$('manualCommand').value;if(v){command(v);$('manualCommand').value='';}};$('manualCommand').onkeydown=e=>{if(e.key==='Enter')$('runCommand').click();};
