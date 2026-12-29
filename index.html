@@ -42,6 +42,31 @@ button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{display:g
  <section id="page-voice" class="page hidden"><div class="section-head"><h2>VOICE INTERFACE</h2><span class="tag" id="voiceCompatibility">CHECKING BROWSER</span></div><div class="grid"><div class="panel span6"><div class="voice-core"><div class="voice-orb" id="voiceOrb">◎</div><div class="voice-state" id="voiceState">VOICE ENGINE STANDBY</div><p class="muted">Say “Jarvis” followed by a command, or use push-to-talk.</p><div class="form-row" style="justify-content:center;flex-wrap:wrap"><button class="btn primary" id="listenBtn">Start listening</button><button class="btn" id="pttBtn">Push to talk</button><button class="btn danger" id="muteBtn">Mute</button></div><div class="command-hint">Example: “Jarvis, save note: blockchain idea.”</div></div></div><div class="panel span6"><h2>COMMAND HISTORY</h2><div class="stack" id="historyList"><div class="empty">No commands recorded in this session.</div></div><div class="muted-line"></div><h2>MANUAL COMMAND</h2><div class="form-row"><input class="field" id="manualCommand" placeholder="Enter a command"><button class="btn primary" id="runCommand">Run</button></div></div></div></section>
  <section id="page-settings" class="page hidden"><div class="section-head"><h2>SYSTEM CONFIGURATION</h2></div><div class="grid"><div class="panel span6"><h2>GOOGLE DRIVE AUTHENTICATION</h2><p class="muted">Sign in and grant access to the app's private Drive application-data folder. MARS stores its single JSON archive there.</p><label class="muted" for="clientId">Google OAuth Web Client ID</label><input class="field" id="clientId" placeholder="xxxx.apps.googleusercontent.com"><div class="form-row"><button class="btn primary" id="saveClient">Save client ID</button><button class="btn" id="settingsConnect">Connect Drive</button></div><p class="muted" style="font-size:11px">Requires a Google Cloud project with Google Drive API enabled and an authorised JavaScript origin for this site.</p></div><div class="panel span6"><h2>VOICE PREFERENCES</h2><label class="muted">Assistant voice</label><select class="field" id="voiceSelect"><option value="">System default</option></select><div class="form-row"><label class="muted"><input type="checkbox" class="check" id="spokenReplies" checked> Spoken responses</label></div><div class="form-row"><label class="muted"><input type="checkbox" class="check" id="wakeWord" checked> Wake word “Jarvis”</label></div><p class="muted" style="font-size:11px">Continuous speech recognition depends on browser support and may stop when the browser suspends the tab.</p></div><div class="panel span12"><h2>DATA ARCHITECTURE</h2><p class="muted">jarvis data.json → notes, tasks, research, settings, conversations. No application backend or external database is used. Before Drive is connected, changes remain in memory for this browser tab only.</p><button class="btn danger" id="clearLocal">Clear current session data</button></div></div></section>
 </main></div><div id="toast" class="toast hidden"></div>
+<script>
+/* MARS_NAVIGATION_FALLBACK: independent navigation handler */
+document.addEventListener('click', function (event) {
+  const trigger = event.target.closest('[data-page], [data-go], #quickVoice');
+  if (!trigger) return;
+  const page = trigger.dataset.page || trigger.dataset.go || (trigger.id === 'quickVoice' ? 'voice' : '');
+  if (!page) return;
+  const target = document.getElementById('page-' + page);
+  if (!target) return;
+  document.querySelectorAll('.page').forEach(function (section) { section.classList.add('hidden'); });
+  target.classList.remove('hidden');
+  document.querySelectorAll('.nav button').forEach(function (button) {
+    button.classList.toggle('active', button.dataset.page === page);
+  });
+  const titles = {
+    home: 'Good day. Systems standing by.',
+    memory: 'Memory archive.',
+    tasks: 'Mission tasks.',
+    voice: 'Voice interface online.',
+    settings: 'System configuration.'
+  };
+  const heading = document.getElementById('pageTitle');
+  if (heading) heading.textContent = titles[page] || 'MARS';
+});
+</script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
 <script>
